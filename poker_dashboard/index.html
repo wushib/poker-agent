@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="本地六人桌 Poker Agent 对战与回放面板">
+  <title>Poker Agent · 本地对战与回放</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">♠</span>
+      <div>
+        <p class="eyebrow">POKER AGENT / STAGE 02</p>
+        <h1>本地对战与回放面板</h1>
+      </div>
+    </div>
+    <div class="header-actions">
+      <label class="file-button" for="fileInput">导入 JSONL</label>
+      <input id="fileInput" type="file" accept=".jsonl,.json" hidden>
+      <div class="segmented" role="group" aria-label="视角选择">
+        <button id="playerViewBtn" class="active" type="button">玩家视角</button>
+        <button id="reviewViewBtn" type="button">复盘视角</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="run-strip">
+      <div>
+        <span class="live-dot"></span>
+        <strong id="runStatus">已载入本地回放</strong>
+        <span id="runMeta" class="muted"></span>
+      </div>
+      <div class="run-note">本面板验证执行闭环，不用短期收益判断策略强弱</div>
+    </section>
+
+    <section class="stats-grid" aria-label="运行统计">
+      <article class="stat-card">
+        <span>牌局完成率</span><strong id="completionRate">—</strong><small id="completionDetail">—</small>
+      </article>
+      <article class="stat-card">
+        <span>原始输出合法率</span><strong id="rawValidRate">—</strong><small id="rawValidDetail">—</small>
+      </article>
+      <article class="stat-card">
+        <span>兜底率</span><strong id="fallbackRate">—</strong><small id="fallbackDetail">—</small>
+      </article>
+      <article class="stat-card">
+        <span>筹码守恒</span><strong id="chipConservation">—</strong><small id="chipDetail">—</small>
+      </article>
+      <article class="stat-card">
+        <span>模型决策耗时</span><strong id="latencyAvg">—</strong><small id="latencyP95">—</small>
+      </article>
+      <article class="stat-card">
+        <span>输入截断次数</span><strong id="truncationCount">—</strong><small id="truncationDetail">—</small>
+      </article>
+    </section>
+
+    <section class="workspace-grid">
+      <article class="panel table-panel">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">LIVE TABLE</p>
+            <h2>实时牌桌</h2>
+          </div>
+          <div class="hand-picker">
+            <label for="handSelect">牌局</label>
+            <select id="handSelect"></select>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <div id="pokerTable" class="poker-table">
+            <div class="felt-ring"></div>
+            <div class="table-center">
+              <div id="streetBadge" class="street-badge">翻牌前</div>
+              <div id="boardCards" class="cards board-cards"></div>
+              <div class="pot-line">底池 <strong id="potValue">0.0bb</strong></div>
+              <div id="currentEventText" class="current-event">等待事件</div>
+            </div>
+            <div id="seatLayer"></div>
+          </div>
+          <div id="privacyBanner" class="privacy-banner">
+            <span>🔒 玩家视角</span> 对手底牌与未来公共牌均隐藏
+          </div>
+        </div>
+      </article>
+
+      <article class="panel decision-panel">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">DECISION INSPECTOR</p>
+            <h2>单步决策详情</h2>
+          </div>
+          <span id="decisionSource" class="source-badge">—</span>
+        </div>
+        <div class="decision-summary">
+          <div><span>当前阶段</span><strong id="detailStreet">—</strong></div>
+          <div><span>行动玩家</span><strong id="detailActor">—</strong></div>
+          <div><span>合法动作</span><strong id="detailLegal">—</strong></div>
+          <div><span>模型原始输出</span><code id="detailRaw">—</code></div>
+          <div><span>解析结果</span><strong id="detailParsed">—</strong></div>
+          <div><span>实际执行</span><strong id="detailExecuted">—</strong></div>
+          <div><span>兜底</span><strong id="detailFallback">—</strong></div>
+          <div><span>决策耗时</span><strong id="detailLatency">—</strong></div>
+          <div><span>输入审计</span><strong id="detailTokens">—</strong></div>
+        </div>
+        <div id="fallbackReason" class="fallback-reason hidden"></div>
+        <div class="input-block">
+          <div class="input-title">
+            <span>模型实际看到的输入</span>
+            <button id="copyInputBtn" class="text-button" type="button">复制</button>
+          </div>
+          <pre id="modelInput">当前步骤不是模型决策。</pre>
+        </div>
+      </article>
+    </section>
+
+    <section class="panel replay-panel">
+      <div class="panel-heading replay-heading">
+        <div>
+          <p class="eyebrow">DETERMINISTIC REPLAY</p>
+          <h2>牌局回放</h2>
+        </div>
+        <div class="replay-audit">
+          <span id="replayAuditBadge" class="audit-badge">回放已验证</span>
+          <span id="stepCounter" class="mono">0 / 0</span>
+        </div>
+      </div>
+      <div class="replay-controls">
+        <button id="prevBtn" type="button" aria-label="上一步">←</button>
+        <button id="playBtn" class="play-button" type="button" aria-label="播放">▶</button>
+        <button id="nextBtn" type="button" aria-label="下一步">→</button>
+        <input id="stepRange" type="range" min="0" max="0" value="0" aria-label="回放进度">
+        <select id="speedSelect" aria-label="播放速度">
+          <option value="1200">0.5×</option>
+          <option value="700" selected>1×</option>
+          <option value="350">2×</option>
+        </select>
+      </div>
+      <div id="timeline" class="timeline"></div>
+      <div class="replay-lower">
+        <div>
+          <h3>动作流水</h3>
+          <div id="actionLog" class="action-log"></div>
+        </div>
+        <div>
+          <h3>本手结算</h3>
+          <div id="settlement" class="settlement"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel chart-panel">
+      <div class="panel-heading">
+        <div>
+          <p class="eyebrow">RUN OVERVIEW</p>
+          <h2>运行趋势</h2>
+        </div>
+        <span class="muted">仅用于排查流程，不代表策略显著性</span>
+      </div>
+      <div class="chart-grid">
+        <div>
+          <h3>模型累计净筹码（bb）</h3>
+          <svg id="profitChart" class="profit-chart" viewBox="0 0 800 220" role="img" aria-label="模型累计净筹码曲线"></svg>
+        </div>
+        <div class="distribution-wrap">
+          <h3>模型动作分布</h3>
+          <div id="actionDistribution" class="action-distribution"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span>Poker Agent · Local Audit Console</span>
+    <span id="dataSourceLabel">数据源：内置20手回放</span>
+  </footer>
+
+  <script src="match-data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

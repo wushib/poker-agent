@@ -1,0 +1,19 @@
+venv
+.venv/
+PokerSFT/
+swanlog/
+.swanlab/
+__pycache__/
+agent_runs/
+
+# Large training data, model weights, and checkpoints
+Pretrain_data/
+SFT_data/
+WikiLLM/Weight/
+WikiLLM/checkpoint-*/
+PokerSFT-smoke/checkpoint-*/
+PokerSFT-smoke/final/
+*.safetensors
+*.pt
+*.pth
+*.bin
